@@ -1,5 +1,61 @@
 {-# LANGUAGE NPlusKPatterns #-}
 
+-- Laboratorio 6 - Tipos recursivos
+
+-- Un tipo recursivo se caracteriza por tener entre los parametros de su definicion
+-- al mismo tipo.
+-- Los tipos recursivos son tipos de datos algebraicos cuya definición se referencia a 
+-- sí misma en al menos uno de sus constructores. Esto permite crear estructuras de 
+-- tamaño arbitrario (como listas, árboles o expresiones matemáticas).
+
+-- Anatomía de un tipo recursivo
+--
+-- Todo tipo recursivo bien formado necesita dos partes:
+-- 1. Caso base (constructor no recursivo):
+-- Permite detener la estructura (ej. Vacia o []). Sin esto, nunca se podría terminar de 
+-- construir un valor.
+-- 2. Paso recursivo (constructor recursivo): 
+-- Guarda un dato y vuelve a contener un valor del mismo tipo que estás definiendo 
+-- (ej. Agregar a (Lista a) o x:xs, donde xs vuelve a ser una lista).
+
+-- Ejemplo clasico con los numeros naturales:
+-- data Nat = Cero | Suc Nat
+-- El número 2 se representa como: Suc (Suc Cero)
+
+-- El tipo lista [a] del caso filter en ghci> filter (esFutbolistaDeZona Delantera) [c1,messi]
+-- es un tipo recursivo nativo de Haskell. Si lo definieras manualmente desde cero, 
+-- se vería así:
+data Lista a = Vacia0 
+             | Agregar a (Lista a)
+  deriving (Show, Eq)
+
+
+
+-- Árbol Binario:
+data Arbol a = Hoja 
+             | Nodo (Arbol a) a (Arbol a)
+--(Cada Nodo contiene un dato de tipo a y dos subárboles del mismo tipo Arbol a).
+
+-- ¿Cómo se programan funciones sobre ellos?
+-- Siguen exactamente la misma estructura de la definición del tipo mediante pattern matching: 
+-- se escribe una ecuación para el caso base y otra ecuación recursiva para el constructor 
+-- que se llama a sí mismo.
+
+-- Ejemplo: contar elementos de nuestra Lista propia
+longitud :: Lista a -> Int
+longitud Vacia0          = 0
+longitud (Agregar _ xs) = 1 + longitud xs
+
+--ghci> listn= Agregar 1 (Agregar 2 (Agregar 3 Vacia0))
+--ghci> listn 
+--Agregar 1 (Agregar 2 (Agregar 3 Vacia0))
+--ghci> longitud listn 
+--3
+
+
+
+
+
 -- a) Definir el tipo Video que consta de dos constructores Pelicula y CapSerie con los siguientes par ́ametros:
 
 -- Pelicula debe tomar como parametros el nombre, el director, la duracion (en minutos) y el ano de estreno. 

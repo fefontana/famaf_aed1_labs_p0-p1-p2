@@ -170,6 +170,21 @@ data Deportista = Ajedrecista
                 | Futbolista Zona NumCamiseta PiernaHabil Altura
   deriving (Show, Eq)
 
+-- Ajedrecista (que no lleva ningún dato extra)
+-- los demás constructores necesitan recibir parámetros (argumentos) 
+-- para poder existir. Funcionan como pequeñas cajas que guardan información adentro:
+-- Para crear un Ciclista, hay que pasarle una Modalidad 
+-- (ej. Ciclista Ruta).
+
+-- Programar funciones que por ejemplo reciban un Deportista, 
+-- requiere usar pattern matching poniendo paréntesis alrededor del 
+-- constructor y sus parámetros para "abrir la caja" y leer los datos 
+-- de adentro. En este caso la lista de deportistas se analiza en este orden:
+-- Tomo la cabeza la lista, si coincide con un velocista cuento y sigo
+-- recursivamente; si no coincide con velocista no hace nada mas que
+-- seguir con el proximo. Notar que esto se hace escribiendo este patron
+-- al final y _ representa cualquiera por lo si estuviera al ppio se
+-- come todo.
 contar_velocistas :: [Deportista] -> Int
 contar_velocistas [] = 0
 contar_velocistas (Velocista _ : xs) = 1 + contar_velocistas xs
@@ -178,11 +193,69 @@ contar_velocistas (_ : xs) = contar_velocistas xs
 --porque la lista de entradas tiene deportistas de todas las clases
 
 
+--ghci> messi= Futbolista Delantera 10 Izquierda 170
+--ghci> contar_futbolistas [messi] Delantera 
+--1
+contar_futbolistasPorZona :: [Deportista] -> Zona -> Int
+contar_futbolistasPorZona [] _ = 0
+contar_futbolistasPorZona (Futbolista Arco _ _ _ : xs) Arco = 1 + contar_futbolistasPorZona xs Arco
+contar_futbolistasPorZona (Futbolista Defensa _ _ _ : xs) Defensa = 1 + contar_futbolistasPorZona xs Defensa
+contar_futbolistasPorZona (Futbolista Mediocampo _ _ _ : xs) Mediocampo = 1 + contar_futbolistasPorZona xs Mediocampo
+contar_futbolistasPorZona (Futbolista Delantera _ _ _ : xs) Delantera = 1 + contar_futbolistasPorZona xs Delantera
+contar_futbolistasPorZona (_ : xs) z = contar_futbolistasPorZona xs z
+-- este ultimo es un comodin que hace pasar al siguiente sin contar nada.
+
+
+--ghci> Arco
+--Arco
+--ghci> a1 = Arco
+--ghci> a2 = Arco
+--ghci> a1 == a2
+--True
+-- Como se derivo Eq en Zona,  se puede simplificar las cuatro líneas repetidas de codigo
+-- en contar_futbolistas en una sola usando una guarda:
+
 contar_futbolistas :: [Deportista] -> Zona -> Int
 contar_futbolistas [] _ = 0
-contar_futbolistas (Futbolista Arco _ _ _ : xs) Arco = 1 + contar_futbolistas xs Arco
-contar_futbolistas (Futbolista Defensa _ _ _ : xs) Defensa = 1 + contar_futbolistas xs Defensa
-contar_futbolistas (Futbolista Mediocampo _ _ _ : xs) Mediocampo = 1 + contar_futbolistas xs Mediocampo
-contar_futbolistas (Futbolista Delantera _ _ _ : xs) Delantera = 1 + contar_futbolistas xs Delantera
+contar_futbolistas (Futbolista z1 _ _ _ : xs) z2
+  | z1 == z2  = 1 + contar_futbolistas xs z2
+  | otherwise = contar_futbolistas xs z2
 contar_futbolistas (_ : xs) z = contar_futbolistas xs z
--- este ultimo es un comodin que hace pasar al siguiente sin contar nada.
+
+-- El tipo del constructor Ciclista es Modalidad -> Deportista.
+-- En Haskell, los constructores con parámetros funcionan exactamente igual que una función:
+-- reciben los argumentos definidos en su declaración (en este caso, una Modalidad) y devuelven 
+-- un valor del tipo algebraico al que pertenecen (Deportista).
+--ghci> :t Ciclista 
+--Ciclista :: Modalidad -> Deportista
+--ghci> c1 = Ciclista 
+--ghci> :t c1
+--c1 :: Modalidad -> Deportista
+--ghci> c1 = Ciclista BMX
+--ghci> :t c1
+--c1 :: Deportista
+
+-- filter es una función de orden superior en Haskell que recorre una lista y devuelve 
+-- una nueva lista únicamente con los elementos que cumplen una condición.
+-- filter :: (a -> Bool) -> [a] -> [a]
+-- Primer argumento (a -> Bool): Una función (llamada predicado) que toma un elemento de la lista y devuelve True (si pasa el filtro) o False (si se descarta).
+-- Segundo argumento [a]: La lista original de elementos.
+-- Resultado [a]: Una lista nueva del mismo tipo, conservando el orden original pero solo con los elementos que dieron True.
+
+-- La idea ahora es poder hacer uso de filter con una funcion auxiliar esFutbolistaDeZona
+-- para reescribir la funcion contar_futbolistas
+-- filter (esFutbolistaDeZona z) xs:
+
+esFutbolistaDeZona :: Zona -> Deportista -> Bool
+esFutbolistaDeZona zonaBuscada (Futbolista zonaDeportista _ _ _) = zonaBuscada == zonaDeportista
+esFutbolistaDeZona _ _ = False
+
+contar_futbolistasConFilter :: [Deportista] -> Zona -> Int
+contar_futbolistasConFilter xs z = length (filter (esFutbolistaDeZona z) xs)
+
+--ghci> messi= Futbolista Delantera 10 Izquierda 170
+--ghci> c1 = Ciclista BMX
+--ghci> contar_futbolistasConFilter [c1,messi] Delantera
+--1
+--ghci> filter (esFutbolistaDeZona Delantera) [c1,messi]
+--[Futbolista Delantera 10 Izquierda 170]
